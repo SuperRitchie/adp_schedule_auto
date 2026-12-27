@@ -3,15 +3,26 @@ name: Refresh today's ADP shifts
 on:
   workflow_dispatch:
   schedule:
-    # reserve a runner early, then wait until 8:15 am before signing in
-    - cron: "17 6 * * *"
+    - cron: "11 0 * * *"
       timezone: America/Vancouver
 
 permissions:
   contents: read
 
 jobs:
+  wait-for-morning:
+    # keep the first part of a long wait outside the shared capture lock
+    runs-on: ubuntu-latest
+    timeout-minutes: 345
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Wait until 5:27 AM Vancouver time if early
+        run: python3 scripts/wait_for_daily_capture.py --not-before 05:27
+
   refresh-today:
+    needs: wait-for-morning
     uses: ./.github/workflows/capture-schedule.yml
     with:
       capture_today: true

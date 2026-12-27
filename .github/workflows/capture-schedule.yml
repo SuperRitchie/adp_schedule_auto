@@ -14,9 +14,10 @@ on:
     types:
       - mec_schedule_posted
   schedule:
-    # existing schedules use utc
-    - cron: "17 12 * * *" # 5:17 AM PDT / 4:17 AM PST
-    - cron: "17 2 * * *" # 7:17 PM PDT / 6:17 PM PST
+    - cron: "13 10 * * *"
+      timezone: America/Vancouver
+    - cron: "7 18 * * *"
+      timezone: America/Vancouver
 
 permissions:
   contents: read
@@ -68,13 +69,6 @@ jobs:
 
       - name: Install Python dependencies
         run: python3 -m pip install -r requirements.txt
-
-      - name: Wait for the morning daily refresh
-        if: inputs.capture_today
-        id: capture-time
-        env:
-          CAPTURE_NOT_BEFORE: ${{ inputs.not_before }}
-        run: python3 scripts/wait_for_daily_capture.py --not-before "$CAPTURE_NOT_BEFORE"
 
       - name: Write Gmail OAuth files from secrets
         env:
@@ -134,6 +128,13 @@ jobs:
           print('ADP_USERNAME sha256 prefix:', hashlib.sha256(username.encode('utf-8')).hexdigest()[:16] if username else '')
           print('ADP_PASSWORD sha256 prefix:', hashlib.sha256(password.encode('utf-8')).hexdigest()[:16] if password else '')
           PY
+
+      - name: Wait for the morning daily refresh
+        if: inputs.capture_today
+        id: capture-time
+        env:
+          CAPTURE_NOT_BEFORE: ${{ inputs.not_before }}
+        run: python3 scripts/wait_for_daily_capture.py --not-before "$CAPTURE_NOT_BEFORE"
 
       - name: Capture schedule weeks
         env:

@@ -196,7 +196,11 @@ Paste the copied value into the GitHub secret.
 
 ### Morning refresh for today's shifts
 
-`Refresh today's ADP shifts` starts at 6:17 am Vancouver time each day and holds its runner until 8:15 am before logging in to ADP
+`Refresh today's ADP shifts` is scheduled for 12:11 am Vancouver time to allow for delayed GitHub starts
+
+An early run waits until 5:27 am outside the shared capture lock, then prepares dependencies and credentials before waiting until 8:15 am Vancouver time to start capture. Both waits return immediately if their deadlines have passed. Manual daily runs follow the same timing
+
+Splitting the wait keeps each job within the six-hour hosted runner limit. Waiting consumes runner minutes, up to 484 minutes before capture if GitHub starts on time
 
 It scans all employees but opens shift breakdowns only in today's column, using the displayed week to identify the correct column
 
@@ -210,7 +214,7 @@ GitHub may delay scheduled starts or queue the job behind an active capture, so 
 
 To use 8:30 am instead, change `not_before` in `.github/workflows/refresh-today.yml` to `"08:30"`
 
-The original workflow keeps its two existing UTC schedules and full four-week capture, and no longer includes the extra 7:42 am Vancouver run
+Four-week captures are scheduled for 10:13 am and 6:07 pm Vancouver time, aiming for afternoon and overnight coverage when GitHub starts several hours late
 
 Run the checks locally with `python3 -m unittest discover -s tests -v` and `node --test tests/test_capture_scope.js`
 
