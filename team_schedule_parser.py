@@ -671,6 +671,20 @@ def ics_refresh_duration(minutes: int) -> str:
     return f'PT{mins}M'
 
 
+def breakdown_matches_shift(shift: dict) -> bool:
+    # saved history may contain a popup from a different day
+    ranges = list(SHIFT_RE.finditer(shift.get("shift_segments") or ""))
+    if not ranges:
+        return False
+    try:
+        return (
+            parse_time_value(ranges[0]["start"]) == parse_time_value(shift["start_time"])
+            and parse_time_value(ranges[-1]["end"]) == parse_time_value(shift["end_time"])
+        )
+    except (KeyError, ValueError, AttributeError):
+        return False
+
+
 def build_employee_ics(employee: dict, *, tzid: str, location: str, alarm_minutes: list[int], refresh_minutes: int = 60) -> str:
     location = clean_text(location) or MEC_LOCATION
     generated_at = datetime.now(timezone.utc)
@@ -698,7 +712,7 @@ def build_employee_ics(employee: dict, *, tzid: str, location: str, alarm_minute
         if not re.match(r'^MEC(?:\s|$)', summary, re.IGNORECASE):
             summary = f'MEC {summary}'
         description_parts = []
-        if shift.get('shift_segments'):
+        if breakdown_matches_shift(shift):
             description_parts.extend([
                 'Schedule:',
                 shift.get('shift_segments', ''),

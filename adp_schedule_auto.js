@@ -1655,9 +1655,14 @@ async function installAutoShiftDetailRuntime(page) {
     function scoreCandidate(item, meta) {
       let score = 0;
       const text = item.compact || compactText(item.text || '');
-      if (meta.employeeName && text.includes(meta.employeeName)) score += 60;
-      const shiftTime = String(meta.shiftTitle || '').match(/\d{1,2}:\d{2}\s*[AP]M\s*-\s*\d{1,2}:\d{2}\s*[AP]M/i)?.[0] || '';
-      if (shiftTime && text.includes(shiftTime)) score += 80;
+      // reject stale popups before scoring their department and break details
+      const range = /\b(\d{1,2}:\d{2}\s*[AP]M)\s*-\s*(\d{1,2}:\d{2}\s*[AP]M)/i;
+      const hours = value => value.match(range)?.[0].replace(/\s+/g, '').replace(/\b0(?=\d:)/g, '').toUpperCase();
+      const expected = hours(meta.shiftTitle || '');
+      if (!expected || hours(text) !== expected) return -1;
+      if (meta.employeeName && !text.includes(meta.employeeName)) return -1;
+      score += 80;
+      if (meta.employeeName) score += 60;
       if (/\b\d+\.\s*\d{1,2}:\d{2}\s*[AP]M/i.test(text)) score += 80;
       if (/\b(Transfer|Break|Meal|MEC\/English|Retail Floor|Cash|Frontline|Inventory|Cycling|Watersports|Climb)\b/i.test(text)) score += 55;
       if (item.timeCount >= 2) score += 30;
